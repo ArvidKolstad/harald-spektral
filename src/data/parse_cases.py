@@ -169,7 +169,7 @@ def build_case_data(
             "court": metadata["components"]["lower_instance"]["court"],
             "case_number": metadata["components"]["lower_instance"]["case_number"],
             "date": metadata["components"]["lower_instance"]["decision_date"],
-            "parties": higher_instance_parties,
+            "parties": lower_instance_parties,
             "text": text_lower,
             "sections": lower_instance_sections,
         },
