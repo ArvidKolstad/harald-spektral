@@ -23,5 +23,6 @@ env/
 # Data (keep the folder, ignore its contents)
 data/*
 !data/.gitkeep
+!data/annotations/
 src/RAG/Chroma_vector_store/*
 src/RAG/Chroma_vector_store/*
