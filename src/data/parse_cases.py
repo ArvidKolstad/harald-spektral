@@ -212,6 +212,6 @@ def parse_cases_to_jsonl(intermadiate_case_dirs: list[Path] = CASE_DIRS) -> None
 
 
 if __name__ == "__main__":
-    print(CASE_DIRS)
+    # print(CASE_DIRS)
     parse_individual_cases_to_json()
     parse_cases_to_jsonl()

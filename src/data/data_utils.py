@@ -131,7 +131,7 @@ class CaseRegExPatterns:
             r"NÄMNDENS AVGÖRANDE",
             r"HYRESNÄMNDENS AVGÖRANDE",
             r"HYRENÄMNDENS AVGÖRANDE",
-            r"BESLUT(?:[ \t]+\(([^)\r\n]+)\))?",
+            r"BESLUT[ \t]+\(att meddelas[ \t]+[^)\r\n]+\)",
         ],
     }
 
