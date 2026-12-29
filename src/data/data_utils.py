@@ -120,14 +120,18 @@ class CaseRegExPatterns:
             r"BEDÖMNINGEN I SAK",
             r"SKÄL",
             r"SKÄL FÖR BESLUT",
-            # r"SKÄLEN FÖR BESLUTET",
-            # r"RÄTTSLIGA UTGÅNGSPUNKTER"
+            r"SKÄLEN FÖR BESLUTET",
+            r"RÄTTSLIGA UTGÅNGSPUNKTER"
+            r"SKÄLIGHETSBEDÖMNINGEN",
+            r"SAMMANFATTANDE BEDÖMNING",
+            r"INLEDANDE KOMMENTARER",
         ],
         "outcome": [
-            r"HOVRÄTTENS AVGÖRANDE",
+            r"HOVRÄTTENS AVGÖRANDE(?:,?\s*se\s+s\.\s*\d+\.?)?",
             r"NÄMNDENS AVGÖRANDE",
+            r"HYRESNÄMNDENS AVGÖRANDE",
             r"HYRENÄMNDENS AVGÖRANDE",
-            # r"BESLUT(?:[ \t]+\(([^)\r\n]+)\))?",
+            r"BESLUT(?:[ \t]+\(([^)\r\n]+)\))?",
         ],
     }
 
