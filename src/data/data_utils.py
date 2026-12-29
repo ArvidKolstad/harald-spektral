@@ -112,7 +112,7 @@ class CaseRegExPatterns:
         ],
         "reasons": [
             r"HOVRÄTTENS SKÄL",
-            r"HOVRÄTTENS BEDÖMNING"
+            r"HOVRÄTTENS BEDÖMNING",
             r"HYRESNÄMNDENS SKÄL",
             r"HYRESNÄMNDENS BEDÖMNING",
             r"NÄMNDENS SKÄL",
@@ -120,11 +120,14 @@ class CaseRegExPatterns:
             r"BEDÖMNINGEN I SAK",
             r"SKÄL",
             r"SKÄL FÖR BESLUT",
+            # r"SKÄLEN FÖR BESLUTET",
+            # r"RÄTTSLIGA UTGÅNGSPUNKTER"
         ],
         "outcome": [
             r"HOVRÄTTENS AVGÖRANDE",
             r"NÄMNDENS AVGÖRANDE",
             r"HYRENÄMNDENS AVGÖRANDE",
+            # r"BESLUT(?:[ \t]+\(([^)\r\n]+)\))?",
         ],
     }
 
