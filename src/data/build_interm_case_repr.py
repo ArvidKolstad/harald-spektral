@@ -18,7 +18,8 @@ from dataclasses import dataclass
 import pymupdf
 
 from src.data.data_utils import CaseRegExPatterns, extract_date, \
-    clean_text_block, INTERMEDIATE_CASES_DIR, RAW_CASES_DIR
+    clean_text_block, INTERMEDIATE_CASES_DIR, RAW_CASES_DIR, \
+    build_heading_pattern
 INTERMEDIATE_CASES_DIR.mkdir(parents=True, exist_ok=True)
 
 RAW_CASE_PATHS = list(RAW_CASES_DIR.glob("**/*.pdf"))
@@ -145,6 +146,8 @@ def extract_pdf(path: Path | str) -> list[ExtractedPage]:
 
 
 def process_pages(pages: list[ExtractedPage]) -> None:
+    heading_pattern = build_heading_pattern()
+    
     for page in pages:
         # Skip appeal instructions
         if page.page_class == PageClass.APPEAL_INSTRUCTIONS:
@@ -156,11 +159,17 @@ def process_pages(pages: list[ExtractedPage]) -> None:
         # Clean and concat text in blocks
         cleaned_blocks = []
         for block in page.blocks:
-            # Skip page headers and footers
-            if is_page_furniture(block, page):
-                continue
-
             cleaned = clean_text_block(block.text)
+
+            if is_page_furniture(block, page):
+                # Check for section pattern in header
+                match = heading_pattern.search(cleaned)
+
+                # If no secton heading, skip block
+                if not match:
+                    continue
+
+                cleaned = cleaned[match.start():]
 
             if cleaned:
                 cleaned_blocks.append(cleaned)
@@ -185,6 +194,8 @@ def save_intermediate(pages: list[ExtractedPage], case_id: str) -> None:
     for page_number, page in enumerate(pages, start=1):
         
         if page.page_class == PageClass.HIGHER_INSTANCE_DECISION:
+            if higher_instance_text and page.text_cleaned:
+                higher_instance_text += "\n"
             higher_instance_text += page.text_cleaned
             
             if not higher_instance_date:
@@ -193,6 +204,8 @@ def save_intermediate(pages: list[ExtractedPage], case_id: str) -> None:
             higher_instance_pages.append(page_number)
         
         elif page.page_class == PageClass.LOWER_INSTANCE_DECISION:
+            if lower_instance_text and page.text_cleaned:
+                lower_instance_text += "\n"
             lower_instance_text += page.text_cleaned
             
             if not lower_instance_date:
@@ -235,7 +248,7 @@ def save_intermediate(pages: list[ExtractedPage], case_id: str) -> None:
         f.write(lower_instance_text)
 
 
-def build_intermediate_case_representation(
+def build_intermediate(
     raw_case_paths: list[Path] = RAW_CASE_PATHS
     ) -> None:
     
@@ -248,7 +261,23 @@ def build_intermediate_case_representation(
         process_pages(pages)
         
         save_intermediate(pages, case_id)
+        
+
+def load_intermediate(case_path: Path) -> tuple[str, str, dict]:
+    higher_instance_path = case_path / "higher_instance.txt"
+    with higher_instance_path.open("r", encoding="utf-8") as f:
+        higher_instance_text = f.read()
+    
+    lower_instance_path = case_path / "lower_instance.txt"
+    with lower_instance_path.open("r", encoding="utf-8") as f:
+        lower_instance_text = f.read()
+    
+    case_metadata_path = case_path / "case.json"
+    with case_metadata_path.open("r", encoding="utf-8") as f:
+        case_metadata = json.load(f)
+        
+    return higher_instance_text, lower_instance_text, case_metadata
 
     
 if __name__ == "__main__":
-    build_intermediate_case_representation()
+    build_intermediate()

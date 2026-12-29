@@ -17,6 +17,7 @@ from dataclasses import dataclass
 from src.data.data_utils import CaseRegExPatterns, build_heading_pattern, \
     INTERMEDIATE_CASES_DIR, PROCESSED_CASES_DIR
 PROCESSED_CASES_DIR.mkdir(exist_ok=True)
+from src.data.build_interm_case_repr import load_intermediate
 
 CASE_DIRS = list(INTERMEDIATE_CASES_DIR.glob("*"))
 
@@ -37,7 +38,7 @@ def heading_to_type(heading: str) -> str:
     return "other"
 
 
-def parse_sections(text: str) -> list[ParsedSection]:
+def parse_sections_regex(text: str) -> list[ParsedSection]:
     heading_pattern = build_heading_pattern()
     matches = list(heading_pattern.finditer(text))
 
@@ -66,27 +67,28 @@ def parse_sections(text: str) -> list[ParsedSection]:
     return sections
 
 
-def load_intermediate_case_data(case_path: Path) -> tuple[str, str, dict]:
-    higher_instance_path = case_path / "higher_instance.txt"
-    with higher_instance_path.open("r", encoding="utf-8") as f:
-        higher_instance_text = f.read()
-    
-    lower_instance_path = case_path / "lower_instance.txt"
-    with lower_instance_path.open("r", encoding="utf-8") as f:
-        lower_instance_text = f.read()
-    
-    case_metadata_path = case_path / "case.json"
-    with case_metadata_path.open("r", encoding="utf-8") as f:
-        case_metadata = json.load(f)
-        
-    return higher_instance_text, lower_instance_text, case_metadata
+def parse_sections_llm(text: str) -> list[ParsedSection]:
+    """TODO: Parse to section classes, eg.
+    {
+        "claims": [],
+        "arguments": [],
+        "evidence": [],
+        "outcome": [],
+        "reasons": [],
+        "other": [],
+    }
+    using some LLM instead of regex.
+    """
+    raise NotImplementedError()
 
 
-def build_case_data(case_dir: Path, save_json: bool = False) -> dict:
-    text_higher, text_lower, metadata = load_intermediate_case_data(case_dir)
+def build_case_data(
+    case_dir: Path, save_json: bool = False, section_parser=parse_sections_regex
+    ) -> dict:
+    text_higher, text_lower, metadata = load_intermediate(case_dir)
     
-    sections_higher = parse_sections(text_higher)
-    sections_lower = parse_sections(text_lower)
+    sections_higher = section_parser(text_higher)
+    sections_lower = section_parser(text_lower)
     
     parse_warnings = [] # Not used. TODO: Maybe use
     
@@ -167,7 +169,7 @@ def build_case_data(case_dir: Path, save_json: bool = False) -> dict:
             "court": metadata["components"]["lower_instance"]["court"],
             "case_number": metadata["components"]["lower_instance"]["case_number"],
             "date": metadata["components"]["lower_instance"]["decision_date"],
-            "parties": higher_instance_parties,
+            "parties": lower_instance_parties,
             "text": text_lower,
             "sections": lower_instance_sections,
         },
@@ -183,8 +185,6 @@ def build_case_data(case_dir: Path, save_json: bool = False) -> dict:
         
         with output_path.open("w", encoding="utf-8") as f:
             json.dump(case_data, f, indent=2, ensure_ascii=False)
-            
-        # print(f"Case {metadata["id"]} save in {output_path}")
             
     return case_data
 
@@ -212,6 +212,6 @@ def parse_cases_to_jsonl(intermadiate_case_dirs: list[Path] = CASE_DIRS) -> None
 
 
 if __name__ == "__main__":
-    print(CASE_DIRS)
+    # print(CASE_DIRS)
     parse_individual_cases_to_json()
     parse_cases_to_jsonl()
