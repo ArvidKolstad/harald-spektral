@@ -30,16 +30,19 @@ Usage:
     python -m src.data.build_eval_set build     # data/processed/eval/eval_set.jsonl
 """
 
-import re
-import json
 import argparse
-from pathlib import Path
+import json
+import re
 from dataclasses import dataclass
+from pathlib import Path
 
-from src.data.data_utils import build_heading_pattern, INTERMEDIATE_CASES_DIR, \
-    PROCESSED_CASES_DIR
-from src.data.parse_cases import heading_to_type
 from src.data.build_interm_case_repr import load_intermediate
+from src.data.data_utils import (
+    INTERMEDIATE_CASES_DIR,
+    PROCESSED_CASES_DIR,
+    build_heading_pattern,
+)
+from src.data.parse_cases import heading_to_type
 
 ANNOTATIONS_DIR = Path("data/annotations")
 EXCLUDED_CASES_PATH = ANNOTATIONS_DIR / "excluded_cases.jsonl"
@@ -63,8 +66,11 @@ SAME_CHAPTER_PATTERN = re.compile(
 LAW_NAMES = {
     "JB": re.compile(r"jordabalk|\bJB\b"),
     "BRL": re.compile(r"bostadsrättslag|\bBRL\b"),
-    "OTHER": re.compile(r"rättegångsbalk|\bRB\b|förvaltningslag|hyresförhandlingslag|"
-                        r"nämndlag|lagen\s*\(", re.IGNORECASE),
+    "OTHER": re.compile(
+        r"rättegångsbalk|\bRB\b|förvaltningslag|hyresförhandlingslag|"
+        r"nämndlag|lagen\s*\(",
+        re.IGNORECASE,
+    ),
 }
 # Rules on whether a decision may be appealed, not what the case is about
 EXCLUDED_PROVISIONS = {"JB 12:70", "BRL 11:3"}
@@ -93,8 +99,14 @@ PAGE_HEADER_PATTERN = re.compile(
 MIN_WRAPPED_LINE_LENGTH = 60
 
 # Hovrätt sections with the parties' own text
-HIGHER_INPUT_SECTIONS = {"parties", "case_type", "appealed_decision", "claims",
-                         "arguments", "evidence"}
+HIGHER_INPUT_SECTIONS = {
+    "parties",
+    "case_type",
+    "appealed_decision",
+    "claims",
+    "arguments",
+    "evidence",
+}
 
 # Formalities in the nämnd text that say nothing about the dispute
 BOILERPLATE_PATTERNS = (
@@ -108,14 +120,19 @@ BOILERPLATE_PATTERNS = (
 
 # Phrases that mean the Hovrätt's decision or reasoning is in the input
 LEAK_PATTERNS = (
-    re.compile(r"hovrätten\s+(?:avslår|bifaller|fastställer|undanröjer|ändrar|"
-               r"avvisar|bedömer|finner|anser)", re.IGNORECASE),
+    re.compile(
+        r"hovrätten\s+(?:avslår|bifaller|fastställer|undanröjer|ändrar|"
+        r"avvisar|bedömer|finner|anser)",
+        re.IGNORECASE,
+    ),
     # Not "hovrättens beslut", which parties use about the coming decision
     # ("uppskov ... tre månader från hovrättens beslut")
     re.compile(r"hovrättens\s+(?:bedömning|avgörande|skäl)", re.IGNORECASE),
     # The Hovrätt deciding, not a party asking it to ("yrkat att hovrätten,
     # med ändring av hyresnämndens beslut, ska ...")
-    re.compile(r"med\s+ändring\s+av\s+hyresnämndens\s+beslut\s+\w+\s+hovrätten", re.IGNORECASE),
+    re.compile(
+        r"med\s+ändring\s+av\s+hyresnämndens\s+beslut\s+\w+\s+hovrätten", re.IGNORECASE
+    ),
 )
 
 # Less text than this from the dispute itself (headings and parties not
@@ -179,13 +196,15 @@ def build_paragraphs(case_id: str) -> list[Paragraph]:
     for instance, text in (("higher", text_higher), ("lower", text_lower)):
         previous_section = None
         for section, is_heading, paragraph_text in split_sections(text):
-            paragraphs.append(Paragraph(
-                instance=instance,
-                section=section,
-                text=paragraph_text,
-                is_heading=is_heading,
-                first_in_section=not is_heading and previous_section != section,
-            ))
+            paragraphs.append(
+                Paragraph(
+                    instance=instance,
+                    section=section,
+                    text=paragraph_text,
+                    is_heading=is_heading,
+                    first_in_section=not is_heading and previous_section != section,
+                )
+            )
             previous_section = None if is_heading else section
     return paragraphs
 
@@ -224,9 +243,8 @@ def load_test_set() -> list[str]:
 
 def is_input(paragraph: Paragraph) -> bool:
     if paragraph.instance == "lower":
-        return (
-            paragraph.section != "preamble"
-            and not any(pattern.search(paragraph.text) for pattern in BOILERPLATE_PATTERNS)
+        return paragraph.section != "preamble" and not any(
+            pattern.search(paragraph.text) for pattern in BOILERPLATE_PATTERNS
         )
     if paragraph.section == "case_type":
         # Only the case type itself, not e.g. "Hovrättens avgörande, se nästa sida"
@@ -237,7 +255,11 @@ def is_input(paragraph: Paragraph) -> bool:
 def is_background(paragraph: Paragraph) -> bool:
     """Text about the dispute itself: not a heading and not the parties block."""
     return not paragraph.is_heading and paragraph.section not in (
-        "parties", "case_type", "appealed_decision", "preamble")
+        "parties",
+        "case_type",
+        "appealed_decision",
+        "preamble",
+    )
 
 
 def gold_label(outcome: str) -> str | None:
@@ -246,18 +268,27 @@ def gold_label(outcome: str) -> str | None:
     or a mixed decision where parts are set aside or sent back."""
     if re.search(r"undanröj|återförvisa", outcome, re.IGNORECASE):
         return None
-    partial = re.search(r"ändrar\s+hyresnämndens\s+beslut\s+(?:endast|bara)\s+på\s+så\s+sätt\s+att",
-                        outcome, re.IGNORECASE)
+    partial = re.search(
+        r"ändrar\s+hyresnämndens\s+beslut\s+(?:endast|bara)\s+på\s+så\s+sätt\s+att",
+        outcome,
+        re.IGNORECASE,
+    )
     if partial:
         # Only a postponement of moving out is a side issue, the main
         # question is upheld (ÖH_11710-21). Not cut at the first period, since
         # initials like "L.P." contain periods.
-        change = outcome[partial.end():partial.end() + 80]
+        change = outcome[partial.end() : partial.end() + 80]
         return "faststallt" if "uppskov" in change else "delvis_andrat"
-    if re.search(r"med\s+ändring\s+av\s+hyresnämndens\s+beslut", outcome, re.IGNORECASE):
+    if re.search(
+        r"med\s+ändring\s+av\s+hyresnämndens\s+beslut", outcome, re.IGNORECASE
+    ):
         return "andrat"
-    if re.search(r"avslår\s+överklagande(?:t|na)|överklagande(?:t|na)?\s+avslås|"
-                 r"fastställer\s+hyresnämndens\s+beslut", outcome, re.IGNORECASE):
+    if re.search(
+        r"avslår\s+överklagande(?:t|na)|överklagande(?:t|na)?\s+avslås|"
+        r"fastställer\s+hyresnämndens\s+beslut",
+        outcome,
+        re.IGNORECASE,
+    ):
         return "faststallt"
     return None
 
@@ -270,7 +301,9 @@ def expand_sections(sections: str) -> list[str]:
         part = re.sub(r"\s+", "", part)
         bounds = re.fullmatch(r"(\d+)[-–](\d+)", part)
         if bounds and int(bounds.group(1)) < int(bounds.group(2)):
-            expanded += [str(n) for n in range(int(bounds.group(1)), int(bounds.group(2)) + 1)]
+            expanded += [
+                str(n) for n in range(int(bounds.group(1)), int(bounds.group(2)) + 1)
+            ]
         else:
             expanded += [p for p in re.split(r"[-–]", part) if p]
     return expanded
@@ -291,8 +324,11 @@ def cited_provisions(reasoning: str, is_brl_case: bool) -> list[str]:
     for _, match in matches:
         if "chapter" in match.groupdict():
             chapter = int(match.group("chapter"))
-            named = [name for name, pattern in LAW_NAMES.items()
-                     if pattern.search(match.group("rest"))]
+            named = [
+                name
+                for name, pattern in LAW_NAMES.items()
+                if pattern.search(match.group("rest"))
+            ]
             if named:
                 law = named[0]
             elif chapter == 12:
@@ -307,8 +343,10 @@ def cited_provisions(reasoning: str, is_brl_case: bool) -> list[str]:
             provision = f"{law} {chapter}:{section}"
             if provision not in EXCLUDED_PROVISIONS:
                 provisions.add(provision)
-    return sorted(provisions, key=lambda p: [int(n) if n.isdigit() else n
-                                             for n in re.split(r"(\d+)", p)])
+    return sorted(
+        provisions,
+        key=lambda p: [int(n) if n.isdigit() else n for n in re.split(r"(\d+)", p)],
+    )
 
 
 def build_case(case_id: str) -> dict:
@@ -319,15 +357,20 @@ def build_case(case_id: str) -> dict:
 
     background_chars = sum(len(p.text) for p in lower + higher if is_background(p))
     model_input = "\n\n".join(
-        part for part in (
+        part
+        for part in (
             "\n".join(p.text for p in higher),
-            "HYRESNÄMNDENS BESLUT\n\n" + "\n".join(p.text for p in lower) if lower else "",
-        ) if part
+            "HYRESNÄMNDENS BESLUT\n\n" + "\n".join(p.text for p in lower)
+            if lower
+            else "",
+        )
+        if part
     )
 
     def hovratt_text(section: str) -> str:
         return " ".join(
-            p.text for p in paragraphs
+            p.text
+            for p in paragraphs
             if p.instance == "higher" and p.section == section and not p.is_heading
         )
 
@@ -341,7 +384,9 @@ def build_case(case_id: str) -> dict:
         problems.append("no HOVRÄTTENS AVGÖRANDE heading found")
     if "reasons" not in higher_sections:
         problems.append("no HOVRÄTTENS SKÄL heading found")
-    leaks = [m.group(0) for pattern in LEAK_PATTERNS for m in pattern.finditer(model_input)]
+    leaks = [
+        m.group(0) for pattern in LEAK_PATTERNS for m in pattern.finditer(model_input)
+    ]
     if leaks:
         problems.append(f"leak phrases: {leaks}")
     if not lower:
@@ -369,26 +414,37 @@ def build_eval_set() -> list[dict]:
     with OUTPUT_PATH.open("w", encoding="utf-8") as f:
         for case in cases:
             if not case["problems"]:
-                json.dump({k: v for k, v in case.items() if k != "problems"}, f,
-                          ensure_ascii=False)
+                json.dump(
+                    {k: v for k, v in case.items() if k != "problems"},
+                    f,
+                    ensure_ascii=False,
+                )
                 f.write("\n")
 
     for case in cases:
         status = "OK " if not case["problems"] else "SKIP"
-        print(f"{status} {case['id']:13} {case['gold_label'] or '-':13} "
-              f"{', '.join(case['cited_provisions']) or '(none cited)'}"
-              f"{'  ' + '; '.join(case['problems']) if case['problems'] else ''}")
+        print(
+            f"{status} {case['id']:13} {case['gold_label'] or '-':13} "
+            f"{', '.join(case['cited_provisions']) or '(none cited)'}"
+            f"{'  ' + '; '.join(case['problems']) if case['problems'] else ''}"
+        )
     n_ok = sum(not case["problems"] for case in cases)
-    n_cited = sum(bool(case["cited_provisions"]) for case in cases if not case["problems"])
-    print(f"{n_ok}/{len(cases)} cases saved in {OUTPUT_PATH}, "
-          f"{n_cited} with cited provisions")
+    n_cited = sum(
+        bool(case["cited_provisions"]) for case in cases if not case["problems"]
+    )
+    print(
+        f"{n_ok}/{len(cases)} cases saved in {OUTPUT_PATH}, "
+        f"{n_cited} with cited provisions"
+    )
     return cases
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     commands = parser.add_subparsers(dest="command", required=True)
-    select_parser = commands.add_parser("select", help="Pick the newest cases as test set")
+    select_parser = commands.add_parser(
+        "select", help="Pick the newest cases as test set"
+    )
     select_parser.add_argument("--size", type=int, default=TEST_SET_SIZE)
     commands.add_parser("build", help="Build the evaluation set")
     args = parser.parse_args()
