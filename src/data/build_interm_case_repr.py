@@ -235,7 +235,7 @@ def save_intermediate(pages: list[ExtractedPage], case_id: str) -> None:
         f.write(lower_instance_text)
 
 
-def build_intermediate_case_representation(
+def build_intermediate(
     raw_case_paths: list[Path] = RAW_CASE_PATHS
     ) -> None:
     
@@ -248,7 +248,23 @@ def build_intermediate_case_representation(
         process_pages(pages)
         
         save_intermediate(pages, case_id)
+        
+
+def load_intermediate(case_path: Path) -> tuple[str, str, dict]:
+    higher_instance_path = case_path / "higher_instance.txt"
+    with higher_instance_path.open("r", encoding="utf-8") as f:
+        higher_instance_text = f.read()
+    
+    lower_instance_path = case_path / "lower_instance.txt"
+    with lower_instance_path.open("r", encoding="utf-8") as f:
+        lower_instance_text = f.read()
+    
+    case_metadata_path = case_path / "case.json"
+    with case_metadata_path.open("r", encoding="utf-8") as f:
+        case_metadata = json.load(f)
+        
+    return higher_instance_text, lower_instance_text, case_metadata
 
     
 if __name__ == "__main__":
-    build_intermediate_case_representation()
+    build_intermediate()
