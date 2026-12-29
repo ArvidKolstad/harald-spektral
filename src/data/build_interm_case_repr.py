@@ -185,6 +185,8 @@ def save_intermediate(pages: list[ExtractedPage], case_id: str) -> None:
     for page_number, page in enumerate(pages, start=1):
         
         if page.page_class == PageClass.HIGHER_INSTANCE_DECISION:
+            if higher_instance_text and page.text_cleaned:
+                higher_instance_text += "\n"
             higher_instance_text += page.text_cleaned
             
             if not higher_instance_date:
@@ -193,6 +195,8 @@ def save_intermediate(pages: list[ExtractedPage], case_id: str) -> None:
             higher_instance_pages.append(page_number)
         
         elif page.page_class == PageClass.LOWER_INSTANCE_DECISION:
+            if lower_instance_text and page.text_cleaned:
+                lower_instance_text += "\n"
             lower_instance_text += page.text_cleaned
             
             if not lower_instance_date:
