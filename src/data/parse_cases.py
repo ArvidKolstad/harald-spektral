@@ -16,7 +16,7 @@ from dataclasses import dataclass
 
 from src.data.data_utils import CaseRegExPatterns, build_heading_pattern, \
     INTERMEDIATE_CASES_DIR, PROCESSED_CASES_DIR
-PROCESSED_CASES_DIR.mkdir(exist_ok=True)
+PROCESSED_CASES_DIR.mkdir(parents=True, exist_ok=True)
 from src.data.build_interm_case_repr import load_intermediate
 
 CASE_DIRS = list(INTERMEDIATE_CASES_DIR.glob("*"))
@@ -196,7 +196,7 @@ def parse_individual_cases_to_json(intermadiate_case_dirs: list[Path] = CASE_DIR
     for i, case_dir in enumerate(intermadiate_case_dirs, start=1):
         case_data = build_case_data(case_dir, save_json=True)
 
-    print(f"{i} individual parsed cases saved in {output_dir}")
+        print(f"{i} individual parsed cases saved in {output_dir}")
 
 
 def parse_cases_to_jsonl(intermadiate_case_dirs: list[Path] = CASE_DIRS) -> None:
@@ -208,7 +208,7 @@ def parse_cases_to_jsonl(intermadiate_case_dirs: list[Path] = CASE_DIRS) -> None
             json.dump(case_data, f, ensure_ascii=False)
             f.write("\n")
 
-    print(f"{i} parsed cases saved in {output_path}")
+            print(f"{i} parsed cases saved in {output_path}")
 
 
 if __name__ == "__main__":

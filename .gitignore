@@ -24,5 +24,5 @@ env/
 data/*
 !data/.gitkeep
 !data/annotations/
-src/RAG/Chroma_vector_store/*
-src/RAG/Chroma_vector_store/*
+src/RAG/CASES_VECTOR_STORE/*
+src/RAG/LEGISLATION_VECTOR_STORE/*
