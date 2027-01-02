@@ -51,7 +51,7 @@ CASES_METADATA = [
     "cited_provisions",
 ]
 
-# ---------------------------------------------------------------- legislation
+# ------------WW---------------------------------------------------- legislation
 
 def load_legislation() -> pd.DataFrame:
     data = pd.read_json(LAGEN_JSON_PATH, lines=True, dtype={"section": str})
@@ -65,10 +65,10 @@ def load_legislation() -> pd.DataFrame:
     data["text"] = data["text"].str.replace(
         r"^\s*/(?:Upphör att gälla U|Träder i kraft I):\d{4}-\d{2}-\d{2}/\s*", "", regex=True
     )
-    data["referenced_sections"] = [
+    '''data["referenced_sections"] = [
         ""
         for text, section in zip(data["text"], data["section"])
-    ]
+    ]'''
     return data
 
 
